@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>Sign in - Public Health Assistant</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="login-page">
+  <main class="login-card" role="dialog" aria-labelledby="loginTitle">
+    <div class="login-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 31s-11-6.7-11-14a6.5 6.5 0 0 1 11-4.7A6.5 6.5 0 0 1 31 17c0 7.3-11 14-11 14Z"/><path d="M11.5 20h5l2-4 3.2 8 2-4h4.8"/></svg></span><strong>health<span>wise</span></strong></div>
+    <p class="eyebrow">PUBLIC HEALTH ASSISTANT</p>
+    <h1 id="loginTitle">Welcome back</h1>
+    <p class="login-lead">Sign in or create an account to use the assistant.</p>
+    <div class="auth-tabs">
+      <button class="active" type="button" data-mode="login">Sign in</button>
+      <button type="button" data-mode="register">Create account</button>
+    </div>
+    <form id="authForm">
+      <div id="nameField" hidden>
+        <label for="authName">Name</label>
+        <input id="authName" maxlength="80" autocomplete="name">
+      </div>
+      <label for="authEmail">Email</label>
+      <input id="authEmail" type="email" autocomplete="email" required>
+      <label for="authPassword">Password</label>
+      <input id="authPassword" type="password" minlength="10" autocomplete="current-password" required>
+      <p class="field-hint">Use at least 10 characters. Passwords are stored as secure hashes.</p>
+      <button class="button button-primary auth-submit" type="submit">Sign in</button>
+    </form>
+    <p id="authMessage" class="form-message" role="status"></p>
+  </main>
+  <script>
+    let mode = "login";
+    const tabs = document.querySelectorAll("[data-mode]");
+    const nameField = document.getElementById("nameField");
+    const nameInput = document.getElementById("authName");
+    const form = document.getElementById("authForm");
+    const message = document.getElementById("authMessage");
+    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+
+    tabs.forEach((tab) => tab.addEventListener("click", () => {
+      mode = tab.dataset.mode;
+      tabs.forEach((item) => item.classList.toggle("active", item === tab));
+      nameField.hidden = mode !== "register";
+      nameInput.required = mode === "register";
+      document.getElementById("authPassword").autocomplete = mode === "register" ? "new-password" : "current-password";
+      document.querySelector(".auth-submit").textContent = mode === "register" ? "Create account" : "Sign in";
+      message.textContent = "";
+    }));
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const payload = {
+        email: document.getElementById("authEmail").value.trim(),
+        password: document.getElementById("authPassword").value,
+      };
+      if (mode === "register") payload.name = nameInput.value.trim();
+      message.textContent = "Please wait…";
+      try {
+        const response = await fetch(`/api/${mode}`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": csrf,
+          },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "Sign-in failed.");
+        window.location.replace("/");
+      } catch (error) {
+        message.textContent = error.message;
+      }
+    });
+  </script>
+</body>
+</html>

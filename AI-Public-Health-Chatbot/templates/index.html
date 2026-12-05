@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <meta name="description" content="Public health education, local weather and nearby healthcare resources.">
+  <title>Public Health Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body{% if not user %} class="auth-gate"{% endif %}>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#overview" aria-label="Public Health Assistant home">
+        <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 40 40"><path d="M20 31s-11-6.7-11-14a6.5 6.5 0 0 1 11-4.7A6.5 6.5 0 0 1 31 17c0 7.3-11 14-11 14Z"/><path d="M11.5 20h5l2-4 3.2 8 2-4h4.8"/></svg></span>
+        <span>health<span class="brand-light">wise</span><small>PUBLIC HEALTH ASSISTANT</small></span>
+      </a>
+      <div class="nav-caption">WORKSPACE</div>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link active" data-view="overview"><span>▦</span> Overview</button>
+        <button class="nav-link" data-view="chat"><span>◌</span> AI health chat</button>
+        <button class="nav-link" data-view="symptoms"><span>⌕</span> Symptom checker</button>
+        <button class="nav-link" data-view="outbreaks"><span>◎</span> Disease watch</button>
+        <button class="nav-link" data-view="hospitals"><span>⌖</span> Nearby care</button>
+        <button class="nav-link" data-view="alerts"><span>♧</span> Health alerts</button>
+        <button class="nav-link" data-view="account"><span>◉</span> My account data</button>
+        <button class="nav-link" data-view="awareness"><span>♡</span> Health library</button>
+        {% if is_admin %}<button class="nav-link" data-view="admin"><span>▤</span> Admin overview</button>{% endif %}
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="privacy-card"><span class="privacy-icon">✓</span><div><strong>Your data, your choice</strong><p>Review or clear saved records in My account data.</p></div></div>
+        <div class="side-footer"><span class="status-dot"></span> Public information portal</div>
+      </div>
+    </aside>
+
+    <main class="main-area">
+      <header class="topbar">
+        <button class="mobile-menu" id="menuToggle" aria-label="Toggle navigation">☰</button>
+        <div class="breadcrumb">Public Health <span>/</span> <strong id="pageTitle">Overview</strong></div>
+        <div class="top-actions">
+          <label class="language-picker" for="languageSelect"><span>文</span>
+            <select id="languageSelect" aria-label="Assistant language">
+              <option value="en"{% if user_language == 'en' %} selected{% endif %}>English</option><option value="hi"{% if user_language == 'hi' %} selected{% endif %}>हिन्दी</option><option value="kn"{% if user_language == 'kn' %} selected{% endif %}>ಕನ್ನಡ</option>
+            </select>
+          </label>
+          {% if user %}
+          <span class="signed-in">Hi, {{ user.name }}</span><button class="button button-outline button-small" id="logoutButton">Sign out</button>
+          {% else %}
+          <button class="button button-outline button-small" id="accountButton">Sign in</button>
+          {% endif %}
+        </div>
+      </header>
+
+      <div class="page-content">
+        <section class="view active" id="view-overview">
+          <div class="welcome-row">
+            <div><p class="eyebrow">YOUR COMMUNITY HEALTH COMPANION</p><h1>Good health starts<br class="mobile-break"> with good information.</h1><p class="lead">Explore trusted health education, local conditions and care options.</p></div>
+            <div class="today-chip"><span class="pulse"></span><span><strong>Live local conditions</strong><small>Weather & air quality</small></span><span id="todayDate"></span></div>
+          </div>
+
+          <div class="emergency-banner"><span class="emergency-symbol">!</span><p><strong>Need urgent help?</strong> If you may be experiencing a medical emergency, call your local emergency number now.</p><button class="text-button" data-go="symptoms">Warning signs <span>→</span></button></div>
+
+          <div class="section-heading"><div><p class="eyebrow">AT A GLANCE</p><h2>Local health snapshot</h2></div><button class="button button-outline button-small" id="refreshButton">↻ Refresh data</button></div>
+          <div class="metric-grid">
+            <article class="metric-card"><div class="metric-top"><span class="metric-icon teal">☼</span><span class="live-label"><i></i> LIVE</span></div><p class="metric-label">Temperature</p><div class="metric-value" id="temperatureValue">Loading…</div><p class="metric-note" id="weatherNote">Fetching local weather</p></article>
+            <article class="metric-card"><div class="metric-top"><span class="metric-icon violet">◉</span><span class="live-label"><i></i> LIVE</span></div><p class="metric-label">Air quality index</p><div class="metric-value" id="aqiValue">—</div><p class="metric-note" id="aqiNote">Loading air quality</p></article>
+            <article class="metric-card"><div class="metric-top"><span class="metric-icon amber">⌖</span><button class="inline-link" data-go="hospitals">Find care →</button></div><p class="metric-label">Nearby care</p><div class="metric-value metric-word">Nearby hospitals</div><p class="metric-note">OpenStreetMap community directory</p></article>
+          </div>
+
+          <div class="content-grid">
+            <article class="panel conditions-panel"><div class="panel-heading"><div><p class="eyebrow">YOUR AREA</p><h2>Weather & air quality</h2></div><span class="source-tag">OPEN-METEO</span></div><div class="conditions-body"><div class="weather-main"><span class="weather-icon" id="weatherIcon">☀</span><div><strong id="weatherTemperature">—</strong><span id="weatherDescription">Getting current conditions…</span></div></div><div class="weather-details"><div><span>Feels like</span><strong id="feelsLike">—</strong></div><div><span>Humidity</span><strong id="humidity">—</strong></div><div><span>PM2.5</span><strong id="pm25">—</strong></div><div><span>Local time</span><strong id="weatherTime">—</strong></div></div></div><p class="source-foot" id="weatherSource">Live readings are estimates from Open-Meteo.</p></article>
+            <article class="panel quick-panel"><div class="panel-heading"><div><p class="eyebrow">GET STARTED</p><h2>How can we help?</h2></div></div><button class="quick-link" data-go="chat"><span class="quick-icon">✦</span><span><strong>Ask a health question</strong><small>Get general, educational guidance</small></span><b>→</b></button><button class="quick-link" data-go="symptoms"><span class="quick-icon coral">⌕</span><span><strong>Check your symptoms</strong><small>Understand warning signs</small></span><b>→</b></button><button class="quick-link" data-go="hospitals"><span class="quick-icon blue">＋</span><span><strong>Find nearby care</strong><small>Explore local healthcare facilities</small></span><b>→</b></button></article>
+          </div>
+
+          <div class="content-grid lower-grid">
+            <article class="panel disease-panel"><div class="panel-heading"><div><p class="eyebrow">HEALTH EDUCATION</p><h2>Learn about common conditions</h2></div><button class="inline-link" data-go="awareness">View library →</button></div><div class="disease-list" id="diseaseList"><div class="loading-line">Loading health information…</div></div><p class="source-foot">Educational information from the local reference library. Sources shown in the Health Library.</p></article>
+            <article class="panel data-panel"><div class="panel-heading"><div><p class="eyebrow">TRANSPARENCY</p><h2>About these data</h2></div><span class="metric-icon green">✓</span></div><p class="body-copy">Disease Watch links to official weekly outbreak reports. No case totals are shown because this dashboard does not import a structured official count feed.</p><div class="data-source-row"><span class="source-check">✓</span><span><strong>Weather & air</strong><small>Open-Meteo · live request</small></span><span class="source-check">✓</span><span><strong>Care locations</strong><small>OpenStreetMap · live search</small></span></div><div class="data-source-row"><span class="source-check muted">i</span><span><strong>Health topics</strong><small>Local education dataset</small></span><span class="source-check">✓</span><span><strong>Disease reports</strong><small>Official IDSP weekly reports</small></span></div><p class="updated-line" id="updatedAt">Checking source status…</p></article>
+          </div>
+          <footer class="disclaimer-footer">For general education only. Not medical advice or a diagnosis. Always consult a qualified health professional.</footer>
+        </section>
+
+        <section class="view" id="view-chat">
+          <div class="view-heading"><p class="eyebrow">HEALTH EDUCATION, WHEN YOU NEED IT</p><h1>AI health assistant</h1><p class="lead">Ask general questions about health, prevention and when to seek care.</p></div>
+          <div class="chat-layout panel"><div class="chat-toolbar"><span class="assistant-avatar">✦</span><div><strong>Healthwise Assistant</strong><small><i class="status-dot"></i> Educational support · not a clinician</small></div><button class="button button-outline button-small" id="clearChat">Clear chat</button></div><div class="chat-messages" id="chatMessages"><div class="chat-bubble assistant-bubble">Hello! I can share general health information, prevention tips and guidance on when to seek professional care. What would you like to know?<small>Always seek emergency help for severe or life-threatening symptoms.</small></div></div><div class="chat-suggestions"><button data-prompt="What are common dengue symptoms and how can I prevent it?">Dengue prevention</button><button data-prompt="How can I support healthy blood pressure?">Healthy habits</button><button data-prompt="When should a fever be checked by a doctor?">When to seek care</button></div><form class="chat-compose" id="chatForm"><button type="button" class="icon-button" id="voiceButton" title="Start voice input" aria-label="Start voice input" aria-pressed="false">🎙</button><input id="chatInput" autocomplete="off" maxlength="4000" placeholder="Type a health question…" required><button type="button" class="icon-button" id="speakButton" title="Read last answer aloud" aria-label="Read last answer aloud">🔊</button><button class="button button-primary send-button" type="submit">Send <span>↑</span></button></form></div>
+          <p class="privacy-note">Your health questions are not stored in your account. AI answers may be incomplete; verify important information with a qualified health professional.</p>
+        </section>
+
+        <section class="view" id="view-symptoms">
+          <div class="view-heading"><p class="eyebrow">GENERAL INFORMATION, NOT A DIAGNOSIS</p><h1>Symptom checker</h1><p class="lead">Describe what you’re experiencing to see general guidance and emergency warning signs.</p></div>
+          <div class="two-column">
+            <article class="panel symptom-form-panel">
+              <div class="panel-heading"><div><p class="eyebrow">YOUR CHECK-IN</p><h2>What symptoms are you noticing?</h2></div><span class="metric-icon coral">＋</span></div>
+              <form id="symptomForm">
+                <label for="symptomInput">Describe your symptoms</label>
+                <textarea id="symptomInput" rows="5" maxlength="2000" placeholder="For example: fever and headache since yesterday…" required></textarea>
+                <div class="symptom-options">
+                  <div><label for="symptomDuration">How long?</label><select id="symptomDuration"><option value="less-24h">Less than 24 hours</option><option value="1-3-days">1–3 days</option><option value="4-7-days">4–7 days</option><option value="over-week">More than a week</option><option value="not-sure">Not sure</option></select></div>
+                  <div><label for="symptomSeverity">How severe?</label><select id="symptomSeverity"><option value="mild">Mild</option><option value="moderate">Moderate</option><option value="severe">Severe or rapidly worsening</option></select></div>
+                  <div><label for="symptomAge">Who is affected?</label><select id="symptomAge"><option value="adult">Adult</option><option value="older-adult">Older adult</option><option value="pregnant">Pregnant person</option><option value="child">Child</option></select></div>
+                </div>
+                <div class="field-hint">Do not include your name or other personal details.</div>
+                <label class="check-row save-option"><input id="saveSymptomCheck" type="checkbox" checked> Save this symptom check to My Account</label>
+                <button class="button button-primary" type="submit">Review symptoms <span>→</span></button>
+              </form>
+              <div class="wearable-card">
+                <div class="wearable-top">
+                  <div class="wearable-heading"><span class="wearable-icon" aria-hidden="true">⌁</span><div><strong>Smartwatch check-in</strong><small>Optional Bluetooth heart-rate reading</small></div></div>
+                  <div class="wearable-reading"><strong id="heartRateValue">—</strong><span>bpm</span></div>
+                </div>
+                <div class="wearable-controls"><small id="wearableStatus" role="status">No device connected</small><button class="button button-outline button-small" type="button" id="connectWatchButton">Connect smartwatch</button></div>
+                <label class="check-row save-option"><input id="saveWearableReading" type="checkbox" checked> Save readings to My Account</label>
+                <p>Works with Bluetooth devices exposing the standard Heart Rate service. While connected, the latest reading is saved periodically as one check-in for that session. Readings are not used to assess symptoms; clear them any time in My Account.</p>
+              </div>
+              <div class="emergency-small"><strong>Severe symptoms?</strong> Call local emergency services now for chest pain, trouble breathing, loss of consciousness or severe bleeding.</div>
+            </article>
+            <article class="panel result-panel" id="symptomResult"><div class="empty-result"><span class="result-icon">♡</span><h2>Your guidance will appear here</h2><p>This tool cannot diagnose, rule out illness or replace a clinician.</p></div></article>
+          </div>
+        </section>
+
+        <section class="view" id="view-outbreaks">
+          <div class="view-heading"><p class="eyebrow">PUBLIC HEALTH DATA</p><h1>Disease watch</h1><p class="lead">Browse trusted health education and open official government outbreak reports. No case totals are guessed or copied from unverified sources.</p></div>
+          <div class="notice-card"><span>ⓘ</span><div><strong>Official IDSP weekly outbreak reports</strong><p>Reports are published by India’s Ministry of Health and Family Welfare. This app links to the official reports but does not import or display unverified case totals.</p><a class="official-report-link" href="https://idsp.mohfw.gov.in/index4.php?lang=1&amp;level=0&amp;linkid=406&amp;lid=3689" target="_blank" rel="noopener noreferrer">Open official IDSP reports ↗</a></div></div>
+          <div class="disease-cards" id="diseaseCards"></div>
+          <div class="panel sources-panel"><div class="panel-heading"><div><p class="eyebrow">SOURCE STATUS</p><h2>Data coverage</h2></div></div><div class="source-status"><span class="status-pill available">Official source</span><a href="https://idsp.mohfw.gov.in/index4.php?lang=1&amp;level=0&amp;linkid=406&amp;lid=3689" target="_blank" rel="noopener noreferrer">IDSP weekly outbreak reports · Government of India ↗</a></div><div class="source-status"><span class="status-pill unavailable">Not imported</span><span>Structured live case totals (not provided by this public report page)</span></div><div class="source-status"><span class="status-pill available">Available</span><span>Local disease education dataset and source references</span></div><p class="source-foot">Always check the linked report and your local public-health authority for current outbreak notices.</p></div>
+        </section>
+
+        <section class="view" id="view-hospitals">
+          <div class="view-heading"><p class="eyebrow">OPENSTREETMAP COMMUNITY DIRECTORY</p><h1>Find nearby hospitals</h1><p class="lead">Search for hospitals within 5 km of your current location or a place you enter. Listings are included even when phone numbers or opening hours are missing.</p></div>
+          <div class="panel finder-controls"><label for="placeInput">Search area</label><input id="placeInput" placeholder="City, town or area"><button class="button button-outline" id="locateButton">◎ Use my location</button><button class="button button-primary" id="findFacilities">Search area <span>→</span></button><span class="finder-hint">Allow location access to search within 5 km of your current position, or enter a place name.</span></div>
+          <div class="finder-grid"><div class="panel map-panel"><div class="map-heading"><strong>Map</strong><span>5 km search radius</span></div><div id="facilityMap" aria-label="Map of nearby hospitals"></div></div><div class="panel facility-panel"><div class="panel-heading"><div><p class="eyebrow">WITHIN 5 KM</p><h2>Hospitals</h2></div><span id="facilityCount" class="count-label">Not searched</span></div><div id="facilityList" class="facility-list"><div class="empty-result compact"><span class="result-icon">⌖</span><p>Use your location or search for an area to find hospitals within 5 km.</p></div></div><p class="source-foot">Phone numbers and hours are shown when listed. Open/closed status is shown only when published hours can be interpreted; confirm details directly before travelling.</p></div></div>
+        </section>
+
+        <section class="view" id="view-alerts">
+          <div class="view-heading"><p class="eyebrow">LOCATION-BASED AWARENESS</p><h1>Health alerts</h1><p class="lead">See health advisories derived from live local conditions and save your alert preferences.</p></div>
+          <div class="content-grid alerts-grid"><article class="panel"><div class="panel-heading"><div><p class="eyebrow">CURRENT CONDITIONS</p><h2>Local advisories</h2></div><span class="source-tag">LIVE WEATHER</span></div><div id="alertList"><div class="loading-line">Checking local conditions…</div></div><p class="source-foot">Advisory thresholds are general awareness guidance, not official emergency alerts.</p></article><article class="panel subscribe-panel"><div class="panel-heading"><div><p class="eyebrow">PERSONALIZE</p><h2>Save alert preferences</h2></div><span class="metric-icon amber">♧</span></div><form id="subscribeForm"><label for="alertLocation">Your area</label><input id="alertLocation" maxlength="120" placeholder="City, town or district" required><fieldset><legend>Topics</legend><label class="check-row"><input type="checkbox" name="topic" value="weather" checked> Heat and weather</label><label class="check-row"><input type="checkbox" name="topic" value="air" checked> Air quality</label><label class="check-row"><input type="checkbox" name="topic" value="mosquito"> Mosquito prevention</label><label class="check-row"><input type="checkbox" name="topic" value="outbreak"> Public health notices</label></fieldset><button class="button button-primary" type="submit">Save preferences <span>→</span></button><p class="field-hint">Sign in required. This saves preferences only; automated message delivery is not configured.</p></form></article></div>
+        </section>
+
+        <section class="view" id="view-account">
+          <div class="view-heading"><p class="eyebrow">PRIVATE TO YOUR ACCOUNT</p><h1>My account data</h1><p class="lead">Review the information saved for your account and clear it whenever you choose.</p></div>
+          <article class="panel account-data-panel">
+            <div class="panel-heading"><div><p class="eyebrow">YOUR SAVED INFORMATION</p><h2>Account activity & preferences</h2></div><button class="button button-outline button-small" id="refreshAccountData">Refresh</button></div>
+            <div id="accountDataContent" aria-live="polite"><div class="loading-line">Loading your saved information…</div></div>
+            <div class="account-data-actions"><button class="button button-danger button-small" id="clearAccountData">Clear saved account data</button></div>
+            <p class="source-foot">These records are returned only to your signed-in account; individual health data is not shown in the admin overview. Symptom checks and wearable readings are saved only when enabled; alert preferences and language are account-specific. AI chat messages are not saved. Data is stored in the app’s SQLite database and is not encrypted at rest, so protect access to the server and database file. Clearing removes saved records and preferences, but does not delete your sign-in account.</p>
+          </article>
+        </section>
+
+        <section class="view" id="view-awareness">
+          <div class="view-heading"><p class="eyebrow">TRUSTED HEALTH EDUCATION</p><h1>Health library</h1><p class="lead">Explore introductory information, preventive habits and source references.</p></div>
+          <div class="awareness-grid"><article class="panel awareness-card"><span class="metric-icon teal">◉</span><h2>Everyday prevention</h2><p>Wash hands regularly, drink safe water, maintain good ventilation and follow local public-health guidance.</p></article><article class="panel awareness-card"><span class="metric-icon green">♡</span><h2>Vaccination awareness</h2><p>Keep vaccinations up to date according to your local health authority and speak with a clinician about your needs.</p></article><article class="panel awareness-card"><span class="metric-icon amber">⌁</span><h2>Heat & hydration</h2><p>During hot weather, rest in cooler spaces, drink water regularly and check on people at increased risk.</p></article><article class="panel awareness-card"><span class="metric-icon violet">✿</span><h2>Maternal & child health</h2><p>Regular antenatal, postnatal and child wellness visits help families access timely support.</p></article></div>
+          <div class="panel"><div class="panel-heading"><div><p class="eyebrow">REFERENCE LIBRARY</p><h2>Conditions & sources</h2></div></div><div id="libraryList" class="library-list"></div><p class="source-foot">Educational summaries are not a substitute for clinical advice. Source names are provided with each topic; follow the linked authority’s current guidance.</p></div>
+        </section>
+        {% if is_admin %}
+        <section class="view" id="view-admin">
+          <div class="view-heading"><p class="eyebrow">ADMINISTRATION</p><h1>Admin overview</h1><p class="lead">Account totals only. Personal details and health information are never shown here.</p></div>
+          <article class="metric-card admin-summary-card">
+            <div class="metric-top"><span class="metric-icon violet">▤</span><button class="inline-link" id="refreshAdminButton">Refresh total ↻</button></div>
+            <p class="metric-label">Registered accounts</p><div class="metric-value" id="registeredUserCount" aria-live="polite">Loading…</div>
+            <p class="metric-note">This is the total number of registered accounts, not a live count of people currently online.</p>
+          </article>
+        </section>
+        {% endif %}
+        <footer class="disclaimer-footer">Public Health Assistant · General education only · Not a substitute for professional medical advice.</footer>
+      </div>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="accountModal"{% if user %} hidden{% endif %}><div class="modal" role="dialog" aria-modal="true" aria-labelledby="accountTitle"><button class="modal-close" id="modalClose" aria-label="Close"{% if not user %} hidden{% endif %}>×</button><p class="eyebrow">YOUR HEALTHWISE ACCOUNT</p><h2 id="accountTitle">Welcome back</h2><p class="modal-subtitle">Sign in or create an account to use the Public Health Assistant.</p><div class="auth-tabs"><button class="active" data-auth-mode="login">Sign in</button><button data-auth-mode="register">Create account</button></div><form id="authForm"><div id="nameField" hidden><label for="authName">Name</label><input id="authName" maxlength="80" autocomplete="name"></div><label for="authEmail">Email</label><input id="authEmail" type="email" autocomplete="email" required><label for="authPassword">Password</label><input id="authPassword" type="password" minlength="10" autocomplete="current-password" required><p class="field-hint">Use at least 10 characters. Your password is stored as a secure hash.</p><button class="button button-primary auth-submit" type="submit">Sign in</button></form><div class="form-message" id="authMessage" role="status"></div></div></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>window.APP_CONFIG = {csrfToken: {{ csrf_token|tojson }}, signedIn: {{ (user is not none)|tojson }}, aiEnabled: {{ ai_enabled|tojson }}, adminEnabled: {{ is_admin|tojson }}};</script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</body>
+</html>

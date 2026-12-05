@@ -1,0 +1,158 @@
+[
+    {
+        "name": "Dengue",
+        "keywords": [
+            "dengue"
+        ],
+        "description": "Dengue is a viral infection transmitted mainly by infected mosquitoes.",
+        "symptoms": [
+            "Fever",
+            "Headache",
+            "Body aches",
+            "Nausea",
+            "Rash"
+        ],
+        "prevention": [
+            "Avoid mosquito bites",
+            "Use mosquito protection",
+            "Remove standing water around homes"
+        ],
+        "medical_help": "Seek medical attention if symptoms are severe or worsening.",
+        "source": "WHO - Dengue and severe dengue"
+    },
+
+    {
+        "name": "Malaria",
+        "keywords": [
+            "malaria"
+        ],
+        "description": "Malaria is a disease caused by parasites transmitted through infected mosquitoes.",
+        "symptoms": [
+            "Fever",
+            "Chills",
+            "Headache",
+            "Sweating",
+            "Weakness"
+        ],
+        "prevention": [
+            "Avoid mosquito bites",
+            "Use mosquito nets",
+            "Use appropriate mosquito protection"
+        ],
+        "medical_help": "Seek medical evaluation if malaria is suspected.",
+        "source": "WHO - Malaria"
+    },
+
+    {
+        "name": "Tuberculosis",
+        "keywords": [
+            "tb",
+            "tuberculosis"
+        ],
+        "description": "Tuberculosis is an infectious disease caused by bacteria and commonly affects the lungs.",
+        "symptoms": [
+            "Persistent cough",
+            "Fever",
+            "Night sweats",
+            "Weakness",
+            "Weight loss"
+        ],
+        "prevention": [
+            "Maintain good ventilation",
+            "Follow public-health guidance",
+            "Seek medical evaluation for persistent symptoms"
+        ],
+        "medical_help": "Persistent symptoms should be evaluated by a qualified healthcare professional.",
+        "source": "WHO - Tuberculosis"
+    },
+
+    {
+        "name": "Diabetes",
+        "keywords": [
+            "diabetes",
+            "diabetic",
+            "blood sugar"
+        ],
+        "description": "Diabetes is a chronic condition involving elevated blood glucose levels.",
+        "symptoms": [
+            "Increased thirst",
+            "Frequent urination",
+            "Increased hunger",
+            "Fatigue",
+            "Blurred vision"
+        ],
+        "prevention": [
+            "Maintain a healthy lifestyle",
+            "Stay physically active",
+            "Follow appropriate dietary guidance"
+        ],
+        "medical_help": "Consult a healthcare professional for testing and appropriate evaluation.",
+        "source": "WHO - Diabetes"
+    },
+
+    {
+        "name": "Influenza",
+        "keywords": [
+            "flu",
+            "influenza"
+        ],
+        "description": "Influenza is a respiratory infection caused by influenza viruses.",
+        "symptoms": [
+            "Fever",
+            "Cough",
+            "Sore throat",
+            "Body aches",
+            "Fatigue"
+        ],
+        "prevention": [
+            "Practice good hand hygiene",
+            "Improve ventilation",
+            "Follow local public-health guidance"
+        ],
+        "medical_help": "Seek medical advice if symptoms are severe or concerning.",
+        "source": "WHO - Influenza"
+    },
+
+    {
+        "name": "Hypertension",
+        "keywords": [
+            "high blood pressure",
+            "hypertension"
+        ],
+        "description": "Hypertension is a condition characterized by consistently elevated blood pressure levels.",
+        "symptoms": [
+            "Often asymptomatic",
+            "Headaches",
+            "Dizziness"
+        ],
+        "prevention": [
+            "Maintain a healthy diet",
+            "Exercise regularly",
+            "Monitor blood pressure"
+        ],
+        "medical_help": "Regular monitoring and consultation with a healthcare professional are recommended.",
+        "source": "WHO - Hypertension"
+    },
+    {
+        "name": "Asthma",
+        "keywords": [
+            "asthma",
+            "wheezing",
+            "breathing difficulty"
+        ],
+        "description": "Asthma is a chronic condition affecting the airways, leading to breathing difficulties.",
+        "symptoms": [
+            "Wheezing",
+            "Coughing",
+            "Shortness of breath",
+            "Chest tightness"
+        ],
+        "prevention": [
+            "Identify and avoid triggers",
+            "Use prescribed medications as directed",
+            "Follow an asthma action plan"
+        ],
+        "medical_help": "Consult a healthcare professional for asthma management. Seek emergency care for severe symptoms.",
+        "source": "WHO - Asthma"
+    }
+]
